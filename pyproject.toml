@@ -15,6 +15,7 @@ dependencies = [
     "charset-normalizer==3.4.4",
     "datasets==4.4.1",
     "dill==0.4.0",
+    "dotenv>=0.9.9",
     "filelock==3.20.1",
     "frozenlist==1.8.0",
     "fsspec==2025.10.0",
@@ -26,6 +27,7 @@ dependencies = [
     "idna==3.11",
     "jinja2==3.1.6",
     "markupsafe==3.0.3",
+    "matplotlib>=3.10.8",
     "mpmath==1.3.0",
     "multidict==6.7.0",
     "multiprocess==0.70.18",
@@ -43,11 +45,13 @@ dependencies = [
     "requests==2.32.5",
     "safetensors==0.7.0",
     "scikit-learn==1.6.0",
+    "seaborn>=0.13.2",
     "setuptools==80.9.0",
     "six==1.17.0",
     "sympy==1.14.0",
     "tokenizers==0.22.1",
     "torch==2.9.1",
+    "torchaudio>=2.9.1",
     "torchcodec==0.9.1",
     "tqdm==4.67.1",
     "transformers==4.57.3",
@@ -59,5 +63,14 @@ dependencies = [
     "yarl==1.22.0",
 ]
 
-[tool.setuptools.packages.find]
-include = ["ups_challenge*"]
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ups_challenge"]
+
+[dependency-groups]
+dev = [
+    "jupyter>=1.1.1",
+]
