@@ -188,10 +188,16 @@ def evaluate(model, eval_loader, device, run, fp16=False):
 
 def train(args):
     set_seed(args.seed)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Device: {device}")
-    if device.type == "cuda":
+    if torch.backends.mps.is_available():
+        device = torch.device("mps")
+        print(f"Device: {device} (Apple Silicon GPU)")
+    elif torch.cuda.is_available():
+        device = torch.device("cuda")
+        print(f"Device: {device}")
         print(f"GPU: {torch.cuda.get_device_name(0)}")
+    else:
+        device = torch.device("cpu")
+        print(f"Device: {device} (CPU only)")
 
     # ---- model --------------------------------------------------------
     print(f"Loading model: {args.model_name_or_path}")
