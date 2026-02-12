@@ -227,7 +227,7 @@ def train(args):
     run = None
     if args.use_wandb:
         run = wandb.init(
-            entity=args.wand_entity,
+            entity=args.wandb_entity,
             project=args.wandb_project,
             config=vars(args),
         )
