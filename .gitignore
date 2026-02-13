@@ -208,3 +208,5 @@ __marimo__/
 
 
 data/**
+**/audios_per_lang.json
+**/general_stats.json
