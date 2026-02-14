@@ -108,6 +108,17 @@ def multiply_grads(params, c):
             p.grad.data.mul_(c)
 
 
+def get_grad_norm(params, scale=1):
+    """Compute grad norm given a gradient scale."""
+    total_norm = 0.0
+    for p in params:
+        if p.grad is not None:
+            param_norm = (p.grad.detach().data / scale).norm(2)
+            total_norm += param_norm.item() ** 2
+    total_norm = total_norm**0.5
+    return total_norm
+
+
 def save_checkpoint(
     model, feature_extractor, output_dir, step, hub_repo_id=None, hf_token=None
 ):
@@ -164,13 +175,15 @@ def evaluate(model, eval_loader, device, run, fp16=False):
         return float("inf")
 
     avg = total_loss / num_losses
+    contrastive_loss = total_contrastive / num_losses
+    diversity_loss = total_diversity / num_losses
     if run:
         run.log(
             {
-                "val_loss": 0,
-                "val_contrastive_loss": 0,
-                "val_diversity_loss": 0,
-                "val_num_losses": 0,
+                "val_loss": avg,
+                "val_contrastive_loss": contrastive_loss,
+                "val_diversity_loss": diversity_loss,
+                "val_num_losses": num_losses,
             }
         )
     print(
@@ -333,7 +346,7 @@ def train(args):
             # ---- forward + backward ----
             with torch.amp.autocast("cuda", enabled=args.fp16):
                 outputs = model(**batch)
-                loss = outputs.loss / args.gradient_accumulation_steps
+                loss = outputs.loss
 
             scaler.scale(loss).backward()
             accumulated_num_losses += num_losses.item()
@@ -363,6 +376,9 @@ def train(args):
                 completed_steps += 1
                 progress.update(1)
 
+                scale = scaler._scale.item()
+                grad_norm = get_grad_norm(model.parameters(), scale)
+
                 # ---- logging ----
                 if completed_steps % args.logging_steps == 0:
                     train_logs = {
@@ -372,6 +388,7 @@ def train(args):
                         "ppl": outputs.codevector_perplexity.item(),
                         "lr": optimizer.param_groups[0]["lr"],
                         "temp": gumbel_temperature,
+                        "grad_norm": grad_norm,
                     }
                     progress.set_postfix(train_logs)
                     if args.use_wandb:
